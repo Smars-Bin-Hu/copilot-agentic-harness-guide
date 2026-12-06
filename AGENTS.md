@@ -53,3 +53,4 @@ After a release of the harness (`<new>` is its tag):
 3. Read what the release changed (the harness release notes) and edit the pages whose text is no longer true, including the version sentence in `pages/00-at-a-glance.md`.
 4. `python3 scripts/make.py` remakes `INDEX.md` and `.github/copilot-instructions.md`; `python3 scripts/check.py` checks every link against the harness at its tag, the made files, `VERSION` and the scan for private words.
 5. `python3 scripts/build.py` builds one PDF per page into `dist/pdf/` (needs pandoc, Google Chrome and playwright-core; see the top of the script). The PDFs are not in git: they are published as a zip in a GitHub Release.
+6. Commit and push, then `python3 scripts/release.py` (preview) and `python3 scripts/release.py --apply`: it checks, builds, zips the PDFs as `harness-guide-pdf-<version>.zip` and creates the Release `harness-<version>`.

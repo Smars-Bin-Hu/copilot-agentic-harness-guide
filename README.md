@@ -56,7 +56,7 @@ python3 scripts/make.py && python3 scripts/check.py     # INDEX.md and Copilot i
 python3 scripts/build.py                                # one PDF per page into dist/pdf/ (needs pandoc, Google Chrome, playwright-core)
 ```
 
-The PDFs are not kept in git: they are published as a zip in a GitHub Release.
+The PDFs are not kept in git: they are published as a zip in a GitHub Release. After the pages are committed and pushed, `python3 scripts/release.py` previews the Release (`harness-<version>`, one file `harness-guide-pdf-<version>.zip`) and `python3 scripts/release.py --apply` publishes it.
 
 ## License
 
