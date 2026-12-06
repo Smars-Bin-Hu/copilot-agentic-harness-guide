@@ -2,7 +2,7 @@
 
 **Ask an agent about the [copilot-agentic-harness](https://github.com/Smars-Bin-Hu/copilot-agentic-harness), instead of reading its docs.**
 
-This repository holds about 40 pages on the harness: what each part does, how it is built, where in the code, what it guarantees and what it does not, and why it was built this way. Every fact links to the code behind it. The pages are written for an agent to read; you ask the questions.
+This repository holds 24 pages on the harness: what each part does, how it is built, where in the code, what it guarantees and what it does not, and why it was built this way. Every fact links to the code behind it. The pages are written for an agent to read; you ask the questions.
 
 Your own agent does the reading, on your own plan. Nothing runs on a server of ours.
 
@@ -34,16 +34,18 @@ Questions to start with:
 | Path | What it is |
 | --- | --- |
 | [INDEX.md](INDEX.md) | Every page and the questions its sections answer. Agents start here |
-| [pages/](pages/) | The pages: `00` at a glance, `01` glossary, `11`–`25` one feature each (with a `b` page for its internals), `31`–`36` how it is built, the maps, the limits and the design decisions, `41` the ideas behind it |
+| [pages/](pages/) | The pages: `00` at a glance, `11`–`25` one feature each (each ends with its code-level part), `31`–`36` how it is built, the maps, the limits and the design decisions, `41` the ideas behind it, `90` release notes, `91` lessons and solutions |
 | [AGENTS.md](AGENTS.md) | How an agent should answer from these pages. `CLAUDE.md` and `.github/copilot-instructions.md` lead to the same rules |
 | [VERSION](VERSION) | The harness version the pages describe. Code links point at that version |
+| [source/](source/) | The source of the pages, with `{src:path#La-Lb}` code citations, and [RULES.md](source/RULES.md), how a page is written |
+| [scripts/](scripts/) | `build.py` makes `pages/`, `INDEX.md` and `VERSION` from `source/`; `check.py`, the checks every page passes; `repin.py` and `generate.py`, for moving to a new harness version |
 
 ## Version
 
-The pages describe harness **1.9.0-beta** (commit `731539ee`). Code links point at that commit. Later versions (1.9.1 to 1.9.8) are being added; until then, an answer about a newer feature may say the Guide does not cover it. For what changed since, see the harness [release notes](https://github.com/Smars-Bin-Hu/copilot-agentic-harness/blob/main/docs/07-release-notes.md).
+The pages describe harness **1.9.8**. Code links point at that tag. For what changed since, see the harness [release notes](https://github.com/Smars-Bin-Hu/copilot-agentic-harness/blob/main/docs/07-release-notes.md).
 
-The pages are made by [scripts/sync.py](scripts/sync.py) from the Guide's source; do not edit them by hand.
+`pages/` is made by `python3 scripts/build.py` from `source/`; do not edit it by hand. To change the Guide, change `source/` and follow [source/RULES.md](source/RULES.md).
 
 ## License
 
-Text and figures: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The script: MIT. See [LICENSE](LICENSE).
+Text and figures: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The scripts: MIT. See [LICENSE](LICENSE).

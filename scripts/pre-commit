@@ -1,0 +1,8 @@
+#!/bin/sh
+# Before each commit: build the pages (checks and private-word scan included) and refuse the commit when
+# the built files are not the ones staged. Install once:  ln -s ../../scripts/pre-commit .git/hooks/pre-commit
+python3 scripts/build.py || exit 1
+if ! git diff --quiet -- pages fig img INDEX.md VERSION .github/copilot-instructions.md; then
+  echo "pre-commit: the built pages changed; stage them (git add pages fig img INDEX.md VERSION .github) and commit again"
+  exit 1
+fi
