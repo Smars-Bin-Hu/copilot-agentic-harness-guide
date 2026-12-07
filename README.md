@@ -42,7 +42,7 @@ Questions to start with:
 
 ## Version
 
-The pages describe harness **1.9.8** (commit `ff923b8e`). Code links point at that version; `37-why-a-harness.md` is pinned to the commit that adds the feature ledger it cites, and says so. For what changed in later versions, see the harness [release notes](https://github.com/Smars-Bin-Hu/copilot-agentic-harness/blob/main/docs/07-release-notes.md).
+The pages describe harness **1.9.11** (commit `f6a09aa2`). Code links point at that version. For what changed in later versions, see the harness [release notes](https://github.com/Smars-Bin-Hu/copilot-agentic-harness/blob/main/docs/07-release-notes.md).
 
 ## After a harness release
 

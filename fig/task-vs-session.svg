@@ -34,7 +34,7 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#141414}
 <text x="38" y="360" class="f">admin</text>
 <text x="104" y="360" class="k">admin mode holds no task</text>
 <text x="38" y="390" class="f">subagents</text>
-<text x="146" y="390" class="k">running reviewer, mapper</text>
+<text x="146" y="390" class="k">the running subagents</text>
 <text x="38" y="420" class="f">modules.task</text>
 <text x="176" y="420" class="k">per-prompt counters</text>
 <text x="38" y="462" class="k">written by core/state.py under a lock</text>

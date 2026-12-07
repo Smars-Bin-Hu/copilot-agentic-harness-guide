@@ -694,8 +694,8 @@ SAFETY_FIXED = ('A git approval no longer gives the agent the code', 'Your appro
 # Fixed entries kept although not about safety: a question of the acceptance test asks for them (an acceptance question).
 KEEP_FIXED = ('The Agent Performance Review button made the agent stop',)
 # Hand-written lines added under a minor version: what of an old entry still holds at the pinned tag (an acceptance question). Checked against the code at the tag.
-HAND_NOTES = {'1.8': ['- Still so at 1.9.8, from the old autorun of 1.8.0: the board offers only Claude models for the scheduling chat {src:.harness/engine/modules/task/autorun_board.py#L1-L3} {src:.harness/engine/modules/task/autorun_board.py#L38-L43}; '
-                      'the run\'s default time of 480 minutes went with the time limit, retired in 1.9.1 {src:docs/07-release-notes.md#L403}']}
+HAND_NOTES = {'1.8': ['- Still so at 1.9.11, from the old autorun of 1.8.0: the board offers only Claude models for the scheduling chat {src:.harness/engine/modules/task/autorun_board.py#L1-L3} {src:.harness/engine/modules/task/autorun_board.py#L38-L43}; '
+                      'the run\'s default time of 480 minutes went with the time limit, retired in 1.9.1 {src:docs/07-release-notes.md#L441}']}
 # Entries about how a screen looks: not in the release notes of this file.
 SCREEN = re.compile(r'\b(colou?rs?|robots?|pixels?|px|footer|icons?|hover|pointer|dark theme|animation|font|spacing|wallpaper|splash|tooltip|badge|moon|stamps?|avatars?|motion|amber|top right|dot on|turning button|frame check|pop-out|menu at the|ring on every|segments)\b|⚠', re.I)
 
@@ -707,7 +707,7 @@ def minor_of(version):
 def minor_group(sec): return minor_of(sec['last'])
 
 # Titles of the notes that say more than the code at the tag holds: the scope the Guide gives them is added after the title (see the files 15, 22 and 16).
-SCOPED = (('Autorun never runs a call on a chat with no gate', 'at 1.9.8 one probe wake follows each wait, see the file 15'),
+SCOPED = (('Autorun never runs a call on a chat with no gate', 'at 1.9.11 one probe wake follows each wait, see the file 15'),
           ('The reviewer always runs on the strong model', 'while the host\'s model list is known and Harness cost optimization is on, see the file 22'),
           ('No worker runs below Claude Sonnet at medium effort', 'while the host\'s model list is known and Harness cost optimization is on, see the file 22'),
           ('Git in three tiers: reads and `git fetch` pass', 'a fetch with no option, a remote and at most one branch, see the file 16'))
