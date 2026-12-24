@@ -9,15 +9,17 @@
 #      read-only turns, fail closed), the tests that guard the whole, how the tests run, and how `eval check` judges a run.
 #   90 Release notes: one line for each Added, Changed and Retired entry of docs/07-release-notes.md, with its version and the line of the entry;
 #      Fixed only when it touches safety (SAFETY_FIXED); grouped by minor version, newest first.
-# It OVERWRITES those three pages: hand corrections made in them since the last run (the code map and the test map have a few) are lost; read `git diff`
-# and put back what is still right. It then builds each page (scripts/build.py, so it needs what build.py needs) and, while its PDF is over its page budget (BUDGET), writes it again with less text per entry
-# (shorter sentences, fewer key classes, shorter lead-ins); --no-fit writes the fullest text and builds nothing.
+# It OVERWRITES those three pages. A correction by hand belongs in this script, not in the page: CODE_OWN (code map), DOC_FIXES and DOC_OWN (test map),
+# SCOPED, NOTE_OWN and HAND_NOTES (release notes), CODE_UNITS (the units of the code map). Read `git diff`, and read those texts again after a release.
+# It prints new engine files that no unit names, and the files the last unit of modules/task took because no other unit names them: a new file there is easy to miss.
+# It then builds each page (scripts/build.py, so it needs what build.py needs) and, while its PDF is over its page budget (BUDGET), writes it again with less
+# text per entry (shorter sentences, fewer key classes, shorter lead-ins); --no-fit writes the fullest text and builds nothing.
 import argparse, ast, json, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import guidelib as g
 PAGES = g.PAGES
-BUDGET = {'32-code-map': 12, '33-test-map': 10, '90-release-notes': 11}
+BUDGET = {'32-code-map': 14, '33-test-map': 10, '90-release-notes': 23}
 HISTORY_LAYER = 'history'
 RUN = 8  # entries of the release notes under one location in the Release notes page
 
@@ -141,6 +143,7 @@ def code_split(text):
 def clean(text):
     """One line; no Chinese (internal file names of test rounds); no press-release words; Markdown escaped outside code."""
     text = re.sub(r'\s+', ' ', text).strip()
+    text = re.sub(r'(?<!!)\[([^\[\]]+)\]\([^()\s]+\)', r'\1', text)          # a link of the harness's own file: its words
     text = re.sub(r'\s*\([^()]*' + CJK.pattern + r'[^()]*\)', '', text)       # a parenthesis that names a Chinese file
     text = re.sub(r'\(([^()`]*)\)', drop_ids, text)                              # internal item numbers (M15-4, B71, C13 FR 17a)
     parts = code_split(text)
@@ -153,6 +156,8 @@ def clean(text):
         for w, r in REPLACE.items():
             part = re.sub(r'(?i)(?<![a-z0-9-])' + w + r'(?![a-z0-9-])', r, part)
         part = re.sub(r'(?i)under the hood', 'inside', part)
+        part = re.sub(r'(?<![\w*])\*([A-Z][^*]{0,40})\*(?![\w*])', r'\1', part)  # *Start*: the name of a button
+        part = part.replace('**', '')  # bold inside a text that may be cut: the pair would not survive the cut
         part = re.sub(r'([\\*_<>$~^\[\]#|])', r'\\\1', part)
         out.append(part)
     text = ''.join(out)
@@ -188,7 +193,18 @@ def shorten(text, max_sentences, max_chars):
     if out.count('`') % 2: out += '`'
     return re.sub(r' {2,}', ' ', out)
 
-VER = re.compile(r'(?<![\w.])1\.\d+(?:\.\d+|\.x)?(?![\w.])')
+def clause(text, max_chars):
+    """The first sentence of a text; when it is too long, up to the last end of a clause that fits, marked as cut. '' when no clause ends in time: half a clause says nothing, or the opposite."""
+    out = (sentences(text) or [text])[0]
+    if len(out) <= max_chars: return out
+    cuts, code = [], False
+    for i, ch in enumerate(out[:max_chars + 1]):
+        if ch == '`': code = not code
+        elif not code and i >= 30 and (ch in ',;:' and out[i + 1:i + 2] == ' ' or ch == ' ' and out[i + 1:i + 2] == '('): cuts.append(i)
+    cuts = [i for i in cuts if out[:i].count('(') == out[:i].count(')')]
+    return out[:cuts[-1]].rstrip(' ,;:') + ' …' if cuts else ''
+
+VER = re.compile(r'(?<![\w.])(?:1\.\d+(?:\.\d+|\.x)?|2\.0)(?![\w.])')
 
 LEAD = re.compile(r'^\s*(?:\([^()]{0,80}\)\s*[,:]?|C\d+(?:\s+block\s+\w+)?\s*[,:]|Item \d+[a-z]?(?:\s*\([^()]*\))?\s*:|[A-Z]{2,}\s+[A-Z]\d+(?:-[A-Z]?\d+)?\s*:|[A-Z]-?\d+(?:-\d+)?\s*:|[,:])\s*')
 
@@ -260,25 +276,32 @@ CODE_UNITS = {
     'engine core': [
         ('Events, session state, policy and messages', 'core', '__init__ events context state config registry paths repo_paths schema once procenv filecache treewatch '
          'lazywork failopen user output render messages clip miniyaml', 'core/__init__.py'),
-        ('Approvals, person checks and held calls', 'core', 'approval approvals personcmds boardperson outbox gitcard termcard pinfiles inputfiles statements '
+        ('Approvals, person checks and held calls', 'core', 'approval approvals approvedrun personcmds boardperson outbox gitcard termcard pinfiles inputfiles statements '
          'askmark breaker', 'core/approval.py'),
         ('Guardrail floor and shared reading', 'core', 'guardrails govern gitread', 'core/guardrails.py'),
-        ('Logs, call records and the eval record', 'core', 'logs callrecord calls evalrecord redact unseen hookack postmatch', 'core/logs.py'),
+        ('Logs and call records', 'core', 'logs callrecord calls redact unseen hookack postmatch', 'core/logs.py'),
         ('Tasks, targets and watched jobs', 'core', 'tasks autorunfiles watches targets notify', 'core/tasks.py'),
-        ('Connections, outside systems and tool packs', 'core', 'connections connlayers systems toolpacks reach netonly launchenv procrun programs pinpython '
+        ('Connections, outside systems and tool packs', 'core', 'connections connlayers systems toolpacks reach netonly launchenv netway procrun programs pinpython '
          'readyitems', 'core/connections.py'),
+        ('Write passes: the last check before a tool pack\'s own program writes', 'core', 'writepass', 'core/writepass.py'),
+        ('Network drives of a Windows server', 'core', 'netdrives winnet', 'core/netdrives.py'),
         ('Knowledge base and company content', 'core', 'kb* domainskills company standards', 'core/kbstd.py'),
         ('Copilot and the board\'s agent host', 'core', 'agenthost ahp copilot_events copilotacct ghauth oldhooks', 'core/agenthost.py'),
         ('Speed and pace', 'core', 'meter pace speed speedhist speedhost speednet', 'core/speed.py'),
-        ('Setup, skills and the first-run wizard', 'core', 'setup wizard reinstall shortcmd starticon skillboard skillcheck skillgroups', 'core/setup.py'),
+        ('Setup and the first-run wizard', 'core', 'setup wizard reinstall shortcmd starticon', 'core/setup.py'),
+        ('The self-upgrade', 'core', 'updateapply updatecheck updatestate', 'core/updateapply.py'),
+        ('Skills: the catalog, the pins and taking in a skill', 'core', 'skillcatalog skillpins skillintake kindskills skillboard skillcheck skillgroups', 'core/skillcatalog.py'),
     ],
     'gate module': [
         ('The gate handler, its policy and its refusals', 'modules/gate', '__init__ handler policy builtin fallback failclosed rules commands approvals outbox',
          'modules/gate/handler.py'),
         ('Terminal commands and git', 'modules/gate', 'terminal shellwords shellvars readings harnesscmd gitcmd gitcard buildtools scriptcheck listrules',
          'modules/gate/terminal.py'),
+        ('The checker: a Copilot model that reports to the harness', 'modules/gate', 'checker plainread', 'modules/gate/checker.py'),
+        ('A terminal line cut into its parts', 'modules/gate', 'segments', 'modules/gate/segments.py'),
         ('Secret files and a broken target file', 'modules/gate', 'keyguard targetfault', 'modules/gate/keyguard.py'),
         ('Outside systems, waiting and watched jobs', 'modules/gate', 'external pin wait jobwatch', 'modules/gate/external.py'),
+        ('Network drives the person saved', 'modules/gate', 'drives', 'modules/gate/drives.py'),
         ('Read-only chats', 'modules/gate', 'askturn superagent', 'modules/gate/askturn.py'),
     ],
     'task module: hook service and judge guard': [
@@ -288,20 +311,20 @@ CODE_UNITS = {
     'task module: autorun': [
         ('Autorun: the run, its start, its relay and its spend limit', 'modules/task', 'autorun autorun_board autorun_relay autorun_spend autorun_start',
          'modules/task/autorun.py'),
-        ('Subagents, workers and the choice of a model', 'modules/task', 'subagents subcalls subpick mapreduce modelcheck modellist modelwords thinkfacts '
+        ('Subagents, workers and the choice of a model', 'modules/task', 'subagents subcalls subpick modelcheck modellist modelwords thinkfacts '
          'thinklevel thinkroute taskagents', 'modules/task/subagents.py'),
     ],
     'task module: super agent': [
         ('The super agent chat and its home', 'modules/task', 'superbrain superhome superjournal supermemory supercontext superlearn superskills supernames '
-         'supernotes superday superloops superaccounts superbrief superfacts superstops superview superpreview', 'modules/task/superbrain.py'),
+         'supernotes superday superloops superaccounts superbrief superfacts superstops superview superpreview superadvice superchats superfiles supernew superpower superspare', 'modules/task/superbrain.py'),
         ('What the board does for the super agent', 'modules/task', 'superexec superrun superact superdirect superroute supercand superprompt superundo',
          'modules/task/superexec.py'),
     ],
     'task module: board server and pages': [
         ('The board server', 'modules/task', 'boardserve boardacts boardbg boardlook boardnumbers boardpairs boardsplash boardstream boardterm boardtopics '
-         'bundlejob hostmemo pickwindow', 'modules/task/boardserve.py'),
+         'bundlejob hostmemo pickwindow boardwindow', 'modules/task/boardserve.py'),
         ('The state hub and the pages of a task', 'modules/task', 'statehub streamindex taskboard taskdesk taskhtml taskparts taskstages tasksub tasktrace '
-         'taskfiles taskfileedit taskinbox taskrun tasksize health mdtree cmdview outview stmtview rewind', 'modules/task/statehub.py'),
+         'taskfiles taskfileedit taskinbox taskrun tasksize health mdtree cmdview outview stmtview rewind openfolder', 'modules/task/statehub.py'),
         ('Chats and the link to VS Code', 'modules/task', 'vslink chat* callmatch promptsource skillsend helpchat', 'modules/task/vslink.py'),
         ('The Enter screen, setup and the knowledge base windows', 'modules/task', 'ready reachcheck setupjob kbview kbsetup companyview runtimeclean',
          'modules/task/ready.py'),
@@ -321,6 +344,23 @@ CODE_UNITS = {
         ('Evalcheck: fixed scenarios and `eval check`', 'modules/evalcheck', '*', 'modules/evalcheck/__init__.py'),
     ],
 }
+
+# A module whose own docstring is out of date or breaks off when it is cut: (words the docstring must still hold, the text the Guide gives in its place).
+# When the words are gone the script stops: read the docstring and this text again.
+CODE_OWN = {
+    'modules/gate/handler.py': ('never blocks a read', 'The gate\'s hook handler. It judges every call before it runs (PreToolUse) and keeps its own state on four other events. It guards writes and some reads: '
+                                'the harness\'s own secrets and the files on the sensitive-file list. For a chat that holds a task it keeps the edit tools inside the task\'s folder.'),
+    'modules/gate/keyguard.py': ('Who may read the secret files', 'Who may read the secret files: `.harness/.env` (the person\'s identities), the key of the board\'s judging service, and the two approval records of the board, '
+                                 'which hold the codes of the held calls. A read that names one is refused; a recursive search from the terminal is an accepted limit.'),
+    'modules/task/task.py': ('two approvals by the person (the plan, the promote)', 'A task: one agent, a task folder, and the person\'s decisions: a requirement confirmed where the kind needs it, the plan and the promote approved, the result accepted.'),
+}
+
+def own_text(table, key, doc):
+    """The Guide's own text for a docstring, or None; stops when the docstring no longer says what the text was written against."""
+    if key not in table: return None
+    words, text = table[key]
+    if words not in re.sub(r'\s+', ' ', doc): raise SystemExit(f'{key} no longer says {words!r}: read the Guide\'s own text again')
+    return text
 
 def unit_match(rel, folder, spec):
     d, _, base = rel.rpartition('/')
@@ -342,15 +382,16 @@ def code_units(tag, lv):
             if not mine: continue
             taken.update(mine)
             d = docstring(tag, EN + main) if main in files else None
-            summ = (doc_summary(d[0], S, C), cite(EN + main, d[1], d[2])) if d and d[0].strip() else ('', cite(EN + main) if main in files else '')
+            summ = (own_text(CODE_OWN, main, d[0]) or doc_summary(d[0], S, C), cite(EN + main, d[1], d[2])) if d and d[0].strip() else ('', cite(EN + main) if main in files else '')
             out[sec].append((label, mine, summ))
     left = [f for f in files if f not in taken]
-    return out, left
+    rest = next(fs for sec in out.values() for label, fs, _ in sec if label == 'The task, its life and its commands')  # the unit that takes what no other names
+    return out, left, rest
 
 def code_map(tag, lv):
     S, C, M = lv['sentences'], lv['chars'], lv['minor']
     names = lv.get('names', True)
-    units, left = code_units(tag, lv)
+    units, left, rest = code_units(tag, lv)
     if left:  # a new file the units do not know: shown under its folder's section, by name, so nothing is lost
         units['entry points and the hook extension'].append(('Other engine files (not yet in a unit)', left, ('', '')))
     pyn = sum(len(fs) for sec in units.values() for _, fs, _ in sec)
@@ -388,7 +429,7 @@ def code_map(tag, lv):
     out.append('## Code map: entry points and the hook extension\n')
     out.extend(unit_lines('entry points and the hook extension'))
     cm, cl = comment_header(tag, ext_main), comment_header(tag, ext_logic)
-    out.append(f'- **The Copilot extension** (`{EXT}`): every hook call of a Copilot chat goes to it. `extension.mjs` is the wiring {cite(ext_main, *cm[1:])}; '
+    out.append(f'- **The Copilot extension** (`{EXT}`): every hook call of a chat the board makes goes to it (a chat opened in the VS Code editor has no hooks). `extension.mjs` is the wiring {cite(ext_main, *cm[1:])}; '
                f'`hooks.mjs` is the logic: it translates the input, asks the board\'s judging service and, when no signed answer comes, starts `launch.py` once {cite(ext_logic, *cl[1:])}. '
                f'It answers {len(hook_lines)} events: ' + ', '.join(f'`{e}` {cite(hk, n)}' for e, n in hook_lines.items()) + '.')
     reg = '.harness/registry.json'
@@ -409,10 +450,10 @@ def code_map(tag, lv):
                 'observe and evalcheck modules']:
         out.append(f'## Code map: {sec}\n')
         if sec == 'engine core':
-            out.append('The engine core is what every module imports; a module imports only `core/` and itself (`modules/__init__.py` says so). The core is grouped here by what its files are for.\n')
+            out.append('The engine core is what every module imports; the rule is that a module imports only `core/` and itself (`modules/__init__.py` says so; a few places of the task module also load `hook` and `doctor` with a plain import). The core is grouped here by what its files are for.\n')
         out.extend(unit_lines(sec))
         if sec == 'engine core':
-            out.append(f'- Data files: `messages.en.json` and `messages.zh.json` hold every sentence the hooks and the CLI say, in English and Chinese; `tool_kinds.json` of the adapters names the kinds of tool calls.')
+            out.append(f'- Data files: `messages.en.json` and `messages.zh.json` hold the sentences the hooks and the CLI say, in English and Chinese (the fallback refusals of a hook that cannot start, is too slow or gets no answer are in the code, in English); `tool_kinds.json` of the adapters names the kinds of tool calls.')
         if sec == 'task module: board server and pages':
             web = [f for f in ls(tag, EN) if '/modules/task/web/' in f]
             bs = EN + 'modules/task/boardserve.py'
@@ -464,11 +505,11 @@ def code_map(tag, lv):
             out.append(f'- Agent `{f.rsplit("/", 1)[1]}`: {shorten(clean(d), 1, M)}' + (f' Tools: `{tools}`.' if tools and not lv.get('bare') else '') + f' {cite(f, ln, fm.get("tools", (None, ln))[1])}')
         else:
             out.append(f'- Agent `{f.rsplit("/", 1)[1]}` {cite(f)}')
-    skills = [f for f in ls(tag, '.github/skills') if re.match(r'^\.github/skills/[^/]+/SKILL\.md$', f)]
+    skills = [f for f in ls(tag, '.github/skills') + ls(tag, '.harness/skills') if re.match(r'^\.(?:github|harness)/skills/[^/]+/SKILL\.md$', f)]
     for f in skills:
         fm = front_matter(tag, f)
         d, ln = fm.get('description', ('', None))
-        out.append(f'- Skill `{f.split("/")[2]}`: ' + ((f'{shorten(clean(d), 1, M)} ' if not lv.get('bare') else '') + cite(f, ln) if d else cite(f)))
+        out.append(f'- Skill `{f.split("/")[2]}`' + (' (in `.harness/skills/`: Copilot does not load it by itself, the harness names it in a knowledge base task)' if f.startswith('.harness/') else '') + ': ' + ((f'{shorten(clean(d), 1, M)} ' if not lv.get('bare') else '') + cite(f, ln) if d else cite(f)))
     out.append('')
     out.append('The text rules are files the model is asked to follow; no code enforces them by itself:\n')
     for f in ['AGENTS.md', '.github/copilot-instructions.md'] + ls(tag, '.github/instructions') + ls(tag, '.harness/standards'):
@@ -481,7 +522,7 @@ def code_map(tag, lv):
             p = first_paragraph_md(tag, f)
             out.append(f'- `{f}`: ' + (f'{shorten(clean(p[0]), 1, M)} {cite(f, p[1], p[2])}' if p else cite(f)))
     out.append('')
-    return '\n'.join(out), {'engine files': pyn, 'not in a unit': left}
+    return '\n'.join(out), {'engine files': pyn, 'not in a unit': left, 'rest': rest}
 
 # ---------- 33 Test map (the tests that guard a guarantee) ----------
 
@@ -517,7 +558,7 @@ def guards(tag):
            f'- `test_old_python.py`: every Python file the repository ships, tool pack scripts included, loads on Python 3.9. It refuses the f-string forms only Python 3.12 reads {c("test_old_python.py")} '
            f'{c("test_old_python.py", "test_every_shipped_python_file_loads_on_python_3_9")}.',
            f'- `test_doctor.py`, three tests on the engine as a whole: the engine imports only the Python standard library and its own packages, so nothing has to be installed '
-           f'{c("test_doctor.py", "test_engine_code_uses_only_the_standard_library")}; a module imports only `core/` and itself, never another module or the adapters '
+           f'{c("test_doctor.py", "test_engine_code_uses_only_the_standard_library")}; no `from ... import` of a module names another module or the adapters (it does not look at a plain `import`, with which the task module loads `hook` and `doctor`) '
            f'{c("test_doctor.py", "test_modules_import_only_core")}; every file under `.github/` and `.harness/` that git tracks is on a list of `registry.json`, so no file escapes `harness doctor` '
            f'{c("test_doctor.py", "test_every_shipped_file_belongs_to_a_registry_list")}.',
            f'- `test_gate_redteam.py`: the red team of the gate. {rows} ways of writing a call to the SQL Server sample type (case, comments, brackets, included script files, batch separators and more), '
@@ -525,7 +566,8 @@ def guards(tag):
            f'and a sample of the rows goes through the real hook with the same result {c("test_gate_redteam.py")} {c("test_gate_redteam.py", "RedTeamTests")}.',
            f'- `test_task.py`, `test_only_a_person_at_a_terminal_approves`: approving the plan and confirming the requirement are refused when the command is not typed by a person in a terminal, '
            f'and `confirm-req`, `approve-plan`, `approve-promote` and `recover` in a terminal call of the agent are denied by the hook {c("test_task.py", "test_only_a_person_at_a_terminal_approves")}.',
-           f'- `test_c13_f2.py`, the commands only a person may run: every spelling of `harness task close` (quotes, a variable, `bash -c`, `python3 -m cli`, a here-document) is denied and names `harness task deliver` instead; '
+           f'- `test_c13_f2.py`, the commands only a person may run: each spelling of `harness task close` the test lists (quotes, a variable, `bash -c`, `python3 -m cli`, a here-document) is denied and names `harness task deliver` instead, '
+           f'while `harness --short task close` is not on the list and is not denied (the file 15 has the gap); '
            f'a harness call the gate cannot read (`xargs`, `$(...)`, a one-line interpreter) is denied; `approve-plan`, `confirm-req`, `approve-promote`, `approve-action`, `admin on`, `allow` and `review set` are read the same way; '
            f'and the harness commands an agent runs stay free {c("test_c13_f2.py", "HarnessCloseTests")}.',
            '']
@@ -534,37 +576,72 @@ def guards(tag):
 # (area, the guarantee in a sentence, [(test file, [key classes])]): the tests that guard a safety guarantee the Guide states.
 GUARANTEES = [
     ('the gate',
-     'The gate refuses a write to a guardrail file, the edit tools\' writes outside the task\'s folder, a dangerous terminal command and a call to an outside system that no list passes; a read goes on. Most of these tests send real hook input to the gate.',
+     'The gate refuses a write to a guardrail file, the edit tools\' writes outside the task\'s folder and a dangerous terminal command. A call to an outside system that no rule passes is refused, is a card for the person, or goes to the checker. A read of the harness\'s own secrets that names them is refused, a file on the sensitive-file list is refused to the editor\'s tools and is a card in the terminal, and other reads go on. Most of these tests send real hook input to the gate.',
      [('test_gate.py', ['GuardrailPolicyTests', 'TerminalTests', 'GateHookTests']), ('test_gate_dynamic.py', ['GateDynamicTests']), ('test_gate_lists.py', []),
-      ('test_gate_external.py', []), ('test_gate_security.py', ['GateSecurityTests', 'EditorToolTests']), ('test_c13_fr3.py', [])]),
+      ('test_gate_external.py', []), ('test_gate_security.py', ['FenceTests', 'EditorToolTests']), ('test_gate_false_holds.py', []), ('test_gate_unseen.py', []), ('test_c13_fr3.py', [])]),
+    ('the checker',
+     'What no rule of the gate decides goes to the checker, a Copilot model the harness asks; the harness decides from its answer and from the environments its own code finds. An error, a timeout or an answer it cannot use is a card, or a refusal where the line reaches PROD or QAT, never a pass. '
+     'Where the checker cannot run at all (no harness extension, or Copilot allows no workflows) the gate works as with the checker off, and what no rule decides runs. '
+     'The tests fake the model\'s answer: they prove what the harness does with an answer, not that the model answers right.',
+     [('test_checker.py', ['Verdict', 'Environments', 'Checker', 'MixedLines']), ('test_assisted.py', ['Assisted', 'DatabaseScripts']), ('test_writepass.py', ['WritePass'])]),
     ('guardrails and integrity',
-     'The gate refuses writes to the guardrail files; admin mode is switched on by a person for one session; the secrets file, the key of the hook service and the approval records are refused to the agent; '
-     'and when a guardrail file differs from the list the person accepted, commands and writes are refused until the person accepts the change or puts the file back.',
+     'The gate refuses writes to the guardrail files; admin mode is switched on by a person for one session; a call of the agent that names the secrets file, the key of the hook service or the approval records is refused (a recursive search from the terminal and a script that opens them are not: see the file 35); '
+     'and when a guardrail file differs from the list the person accepted, commands and writes are refused until the person accepts the change or puts the file back (the board\'s judging service looks at its start, every 4 hours and after a write of the harness itself, so a change by hand can go unseen that long).',
      [('test_admin.py', ['SwitchTests', 'GateTests']), ('test_keyguard.py', ['HookTests', 'CommandTests']), ('test_gate_git.py', ['GateGitTests']),
       ('test_c13_fr.py', ['IntegrityTests', 'ScriptRunTests'])]),
     ('approvals and person checks',
-     'A plan, a requirement, a promote and a call to an outside system are approved by a person, not by the agent; for a held call the agent is given a handle and never the code; '
+     'A plan, a requirement, a promote and a call the gate holds wait for the person: the approval commands are refused on the agent\'s command line and check for a terminal or the paired board (what that check does not see: the file 35); for a held call the agent is given a handle and never the code; '
      'a changed plan or requirement undoes its approval; closing a task is the person\'s acceptance.',
-     [('test_reqbinding.py', ['BindingTests']), ('test_gate_approval.py', ['GateGitCommandTests', 'PendingLifeTests']), ('test_outbox.py', ['OutboxTests']),
+     [('test_reqbinding.py', ['BindingTests']), ('test_gate_approval.py', ['GateGitCommandTests', 'PendingLifeTests']), ('test_approvedrun.py', ['RunByHandleTests']), ('test_outbox.py', ['OutboxTests']),
       ('test_git_card.py', []), ('test_terminal_card.py', []), ('test_hold.py', ['HoldTests']), ('test_accept.py', ['RulesForTheAgentTests']),
       ('test_no_person_runs.py', ['PersonCommandTests']), ('test_c13_d4.py', ['TheAgentClosesNothingTests'])]),
     ('write-back and git',
-     'A promote writes only the approved files to a new branch of a target repository and pushes only that branch, never forced and never a protected one, and not when the secret scan holds it; '
+     'A promote writes only the approved files to a new branch of a target repository; when Push was left ticked at the approval it pushes only that branch, never forced and never a protected one, and not when the secret scan holds it; '
+     'with rules in the company standards, the dry run of a dev or fix task makes no plan before each rule has a verdict; '
      'the gate refuses a write into a `.git` folder.',
      [('test_promote.py', ['PlanTests', 'ApproveTwiceTests', 'RecoverTests']), ('test_promote_push.py', ['PushTests', 'ProtectedTests', 'SecretTests', 'StaysOpenTests']),
-      ('test_promote_delete.py', []), ('test_basesync.py', []), ('test_targets.py', []), ('test_writeback_loose_ends.py', []), ('test_gate_git.py', [])]),
+      ('test_pack_abilities.py', ['PromoteChoices']), ('test_standardscheck.py', ['DryRunTests']), ('test_promote_delete.py', []), ('test_basesync.py', []), ('test_targets.py', []), ('test_writeback_loose_ends.py', []), ('test_gate_git.py', [])]),
     ('read-only turns',
-     'A question to a task (a message that starts with `/harness-ask`) makes that one turn read-only and leaves the task as it was; the super agent chat (a session whose first message starts with `/harness-super`) only reads; '
+     'A question to a task (a message that starts with `/harness-ask`) makes that one turn read-only and leaves the task as it was; the super agent chat (a session in which a prompt of the person starts with `/harness-super`) only reads; '
      'in both the gate refuses what would write.',
      [('test_gate_ask.py', ['MarkedTurnTests', 'NextPromptTests', 'UnreadableStateTests']), ('test_task_askturn.py', ['WaitKeptTests']),
       ('test_gate_super.py', ['RefusedTests', 'AllowedTests'])]),
     ('fail closed',
      'When the guardrails cannot decide (an engine file that does not load, a session state or a registry that cannot be read), commands and writes are refused and reads go on; '
-     'a tool pack with a faulty file has every call of its programs held; autorun runs no call on a chat with no gate; and the hook answers before Copilot stops waiting for it.',
+     'a tool pack with a faulty file has every call of its programs held; autorun runs no call on a chat with no gate, but for one probe wake after each wait; and the hook answers before Copilot stops waiting for it.',
      [('test_c13_fr.py', ['EngineCannotLoadTests', 'BrokenStateAndRegistryTests', 'BrokenPacksFileTests']), ('test_c13_d4.py', ['BrokenPackTests']),
       ('test_judgeguard.py', ['PreflightTests']), ('test_autorun_gate.py', ['GateTests', 'StartGateTests']), ('test_hookdeadline.py', ['TheGuardCannotBeLoaded', 'TheLimit']),
       ('test_extension.py', []), ('test_hookequiv.py', [])]),
 ]
+
+# What a test file's own docstring says too widely, or with a version in it: corrected by hand (read these again after a release).
+DOC_FIXES = {
+    'test_gate_false_holds.py': [('Fix/gate-false-holds (walk of 2026-12-11): holds', 'Holds')],
+    'test_assisted.py': [('Gate.json `assisted`. A terminal', 'The `assisted` of `gate.json`: a terminal')],
+    'test_writepass.py': [('Checkpoint 2: the last check', 'The last check')],
+}
+# A test file whose docstring is out of date, or breaks off when it is cut: (words it must still hold, the text the Guide gives in its place).
+DOC_OWN = {
+    'test_accept.py': ('a development task is accepted by its promote', 'Closing is the person\'s acceptance. The agent is not meant to close anything (the gate refuses `task close` in the spellings it reads; a leading `--short` is a gap, see the file 15). '
+                       'A promoted task waits for the person\'s Accept, and every other task, a look and a ticket chore included, is delivered with a short summary and accepted on the board. The agent never asks "close the task?".'),
+    'test_gate.py': ('It never blocks a read', 'The gate: guardrail files, the write scope of a task, dangerous terminal commands. An ordinary read is not blocked.'),
+    'test_outbox.py': ('a write to an outside system waits for the person', 'The outbox: a write to an outside system that the gate holds waits for the person, who approves that exact command once (`approve-action`).'),
+    'test_gate_approval.py': ('a write waits for a person', 'git commands and `approve-command`, by the gate\'s rules alone: a read passes, a write waits for a person, some are never approved. With the checker on, a git change goes to the checker first (`test_checker.py`).'),
+    'test_checker.py': ('is read by the harness\'s checker', 'The `checker` of `gate.json`: a terminal command that no rule decides and that is no plain read is read by a Copilot model the extension asks; the harness decides from its answer and from the environments it finds itself. '
+                        'Also the list of plain reads (`plainread`).'),
+    'test_git_card.py': ('is the same card as an outside call', 'A git change that needs approval is the same card as an outside call: the agent is told a handle, never the code, and waits for it in the foreground; the person approves on the board; the command runs once, and the run is recorded.'),
+    'test_terminal_card.py': ('is the same card as a git change or an outside call', 'A terminal command that a rule of the gate holds (a delete, the network, an install) is the same card as a git change or an outside call, with a handle for the agent. '
+                              'With no task open there is no page to draw the card on, and Copilot asks in its own box.'),
+    'test_hold.py': ('are held on the board for a few seconds', 'The person\'s decisions are held on the board for a few seconds, and the page can take them back; Today offers the Undo of what the person pressed.'),
+    'test_keyguard.py': ('who may read `.harness/.env`', 'Who may read `.harness/.env`, the key of the judging service (`.harness/runtime/hookserve.json`) and the board\'s two approval records, which hold the codes the person types: the spellings, searches and commands the tests list are refused. '
+                         'The rules are tested on their own, the safety items through the real hook.'),
+}
+
+def fixed_doc(f, text):
+    for old, new in DOC_FIXES.get(f, []):
+        if old not in text: raise SystemExit(f'DOC_FIXES: {f} no longer says {old!r}: read the correction again')
+        text = text.replace(old, new)
+    return text
 
 def class_line(tag, f, cls, C):
     a, b = node_lines(tag, T + f, cls)
@@ -577,12 +654,12 @@ def class_line(tag, f, cls, C):
 def test_map(tag, lv):
     S, C, K = lv['sentences'], lv['chars'], lv['classes']
     allfiles = [f for f in ls(tag, '.harness/tests') if f.endswith('.py')]
-    total_tests = sum(test_classes(show(tag, f))[1] for f in allfiles)
-    nfiles = len([f for f in allfiles if f.rsplit('/', 1)[1].startswith('test_')])
+    total_tests = sum(test_classes(show(tag, f))[1] for f in allfiles if f.count('/') == 2)
+    nfiles = len([f for f in allfiles if f.count('/') == 2 and f.rsplit('/', 1)[1].startswith('test_')])  # not the files a test uses as its sample repository
     out = [front('Test map', 'Test map', '33 Test map', tag)]
     out.append('## Test map: what this file holds\n')
     out.append(f'The test map names the tests that guard a guarantee of the harness at version {tag}, and says how the tests run. The harness has {nfiles} test files with {total_tests} test methods under `.harness/tests/`; '
-               f'this file lists the ones that guard what the Guide says is safe: the gate, the guardrails and their integrity, approvals and person checks, write-back and git, read-only turns, and fail closed. '
+               f'this file lists the ones that guard what the Guide says is safe: the gate, the checker, the guardrails and their integrity, approvals and person checks, write-back and git, read-only turns, and fail closed. '
                f'The other test files check one feature each (the board, the super agent, autorun, the knowledge base, speed, setup) and are not listed; the test file of a feature is found by its name, `test_<feature>.py`. '
                f'It answers "is this guarantee tested" and "where is the test for it".\n')
     # how the tests are run
@@ -609,7 +686,7 @@ def test_map(tag, lv):
             _, n = test_classes(src)
             d = docstring(tag, T + f)
             if d and d[0].strip():
-                entry = f'- `{f}` ({n} tests): {doc_summary(d[0], S, C)} {cite(T + f, d[1], d[2])}'
+                entry = f'- `{f}` ({n} tests): {own_text(DOC_OWN, f, d[0]) or fixed_doc(f, doc_summary(d[0], S, C))} {cite(T + f, d[1], d[2])}'
             else:
                 entry = f'- `{f}` ({n} tests): {cite(T + f)}'
             if K and classes:
@@ -621,7 +698,8 @@ def test_map(tag, lv):
     sc, ck = '.harness/engine/modules/evalcheck/scenario.py', '.harness/engine/modules/evalcheck/checks.py'
     ds, dc = docstring(tag, sc), docstring(tag, ck)
     scen = [f for f in ls(tag, '.harness/eval/scenarios') if f.endswith('scenario.md')]
-    out.append('The eval scenarios are not unit tests. `harness eval show` gives a prompt that a person runs once in a real Copilot chat, and `harness eval check` judges from the session log and the files left behind whether it went right {cite("docs/02-features.md", next((n for n, l in enumerate(show(tag, "docs/02-features.md").splitlines(), 1) if "eval check" in l), None))}. '
+    eval_line = next((n for n, l in enumerate(show(tag, 'docs/02-features.md').splitlines(), 1) if 'eval check' in l), None)
+    out.append('The eval scenarios are not unit tests. `harness eval show` gives a prompt that a person runs once in a real Copilot chat, and `harness eval check` judges from the session log and the files left behind whether it went right ' + cite('docs/02-features.md', eval_line) + '. '
                f'The check is deterministic: it reads and never asks a model {cite(sc, ds[1], ds[2])}. Every answer is yes or no with a reason {cite(ck, dc[1], dc[2])}. '
                f'A scenario is a folder `.harness/eval/scenarios/<id>/` with `scenario.md` (what to run, what a person checks) and `expect.json` (what a program can check afterwards: rows of the log, their order, files, values in a JSON file). '
                f'The harness ships {len(scen)} scenarios: ' + '; '.join(
@@ -658,7 +736,7 @@ def entry_versions(line):
 
 def releases(tag):
     """The compacted release notes: one section for each minor version (1.9: one for each of the newest versions), entries tagged with their version.
-    Returns (path, sections newest first); a section has head, line, first, last, dates and entries (category, lead-in, line, text, versions)."""
+    Returns (path, sections newest first); a section has head, line, first, last, dates and entries (category, lead-in, line, text, versions, the words for the versions when the entry names none)."""
     path = 'docs/07-release-notes.md'
     lines = show(tag, path).splitlines()
     sections, cat = [], None
@@ -669,15 +747,18 @@ def releases(tag):
             rng = re.match(r'(\d+\.\d+\.\d+)(?: – (\d+\.\d+\.\d+))?', inside)
             dates = re.findall(r'\d{4}-\d\d-\d\d', inside)
             sections.append({'head': head, 'line': n, 'first': (rng.group(1) if rng else head), 'last': (rng.group(2) or rng.group(1)) if rng else head,
-                             'dates': dates, 'entries': []}); cat = None; continue
+                             'dates': dates, 'ranged': bool(rng), 'entries': []}); cat = None; continue
         m = re.match(r'^### (\w+)', l)
         if m: cat = m.group(1); continue
         if not sections or not l.startswith('- ') or cat is None: continue
         b = re.match(r'^- \*\*(.+?)\*\*:?\s*', l)
         lead, tail = (b.group(1).strip(), l[b.end():]) if b else (None, l[2:])
-        vs = entry_versions(l)
-        if not vs: vs = [sections[-1]['last']]  # no tag: the newest version of the section
-        sections[-1]['entries'].append((cat, lead, n, tail, vs))
+        vs = entry_versions(l) if sections[-1]['ranged'] else []  # a section of one version: every entry is of that version, a version in it is a tool pack's
+        label = None
+        if not vs:  # no tag: the newest version of the section; an entry of a section of several versions shows the whole range
+            s = sections[-1]; vs = [s['last']]
+            if s['ranged'] and s['first'] != s['last']: label = f"{s['first']} to {s['last']}"
+        sections[-1]['entries'].append((cat, lead, n, tail, vs, label))
     return path, sections
 
 def before_tag(text):
@@ -690,12 +771,33 @@ def before_tag(text):
 SAFETY_FIXED = ('A git approval no longer gives the agent the code', 'Your approval code never reaches the agent', 'A held command could be judged twice two ways',
                 'A write into the harness\'s runtime folder through a variable', 'The gate did not run on VS Code', 'A call could run without the gate',
                 'On a slow work computer, calls of one session waited out', 'The gate let the agent run', 'A shell behind `harness as` or an unknown program was not judged',
-                'The gate let a tool\'s program through', 'The gate now reads a GPT `apply_patch`', '`Push-Location` into a folder before a protected write')
+                'The gate let a tool\'s program through', 'The gate now reads a GPT `apply_patch`', '`Push-Location` into a folder before a protected write',
+                'A bare `git stash` was taken for a read', '`Q="DROP SCHEMA s"', 'The checker passed an answer of `write` or `read` before', 'ADO tool pack 0.6.2: `--out` writes only where it may',
+                'Gate, holds that were missed', "A code typed on one card could approve another task's held call", 'An agent could set your switches through a proposed task',
+                'A write you approved was held again when its command named the file by a shell variable', 'The gate took a quoted regular expression for a file name', 'ADO tool pack 0.6.3',
+                'Long job watch: a command that writes, given as the read', 'Saved task page', "A task no longer shows another task's chat", 'The super agent shows no code or command before View')
 # Fixed entries kept although not about safety: a question of the acceptance test asks for them (an acceptance question).
-KEEP_FIXED = ('The Agent Performance Review button made the agent stop',)
+# So are the ones that changed how the work goes, which the notes file under Fixed.
+KEEP_FIXED = ('The Agent Performance Review button made the agent stop', 'Finished work is checked once, as a whole', 'The plan is brought in line before the check',
+              'A ticket update reads like a person wrote it', 'An RCA, a design or a Q&A is delivered without a confirmed requirement', 'An upgrade no longer stops on a file held for a moment',
+              'Answers the agent writes into `QUESTIONS.md` for you now count')
 # Hand-written lines added under a minor version: what of an old entry still holds at the pinned tag (an acceptance question). Checked against the code at the tag.
-HAND_NOTES = {'1.8': ['- Still so at 1.9.11, from the old autorun of 1.8.0: the board offers only Claude models for the scheduling chat {src:.harness/engine/modules/task/autorun_board.py#L1-L3} {src:.harness/engine/modules/task/autorun_board.py#L38-L43}; '
-                      'the run\'s default time of 480 minutes went with the time limit, retired in 1.9.1 {src:docs/07-release-notes.md#L441}']}
+# {tag} and {line:<words>} (the line of the notes that holds the words) are filled in at the tag, so nothing here goes out of date by itself; read the claim again after a release.
+HAND_NOTES = {'1.9': ['- For an upgrade by hand: the gate\'s files changed in 1.9.48 to 1.9.52, and the notes say to accept the guardrail files again {src:docs/07-release-notes.md#L{line:accept the guardrail files again}}. The first start of the board '
+                      'on another version does that by itself, as the one-click upgrade does; `harness doctor --accept` is needed only when the same version was unzipped over a changed file, or the board is not started {src:.harness/engine/integrity.py#L{def:accept_on_start}}'],
+              '1.8': ['- Still so at {tag}, from the old autorun of 1.8.0: the board offers only Claude models for the scheduling chat {src:.harness/engine/modules/task/autorun_board.py#L1-L3} {src:.harness/engine/modules/task/autorun_board.py#L34-L43}; '
+                      'the run\'s default time of 480 minutes went with the time limit, retired in 1.9.1 {src:docs/07-release-notes.md#L{line:time limit and step limit}}']}
+
+def fill(text, tag):
+    """`{tag}`, `{line:<words>}` (a line of the release notes) and `{src:<file>#L{def:<name>}}` (a function, first to last line) in a hand-written text."""
+    def of_def(m):
+        node = next(x for x in ast.walk(ast.parse(show(tag, m.group(1)))) if isinstance(x, ast.FunctionDef) and x.name == m.group(2))
+        return f'{{src:{m.group(1)}#L{node.lineno}-L{node.end_lineno}}}'
+    text = re.sub(r'\{src:([^}#]+)#L\{def:(\w+)\}\}', of_def, text)
+    lines = show(tag, 'docs/07-release-notes.md').splitlines()
+    text = re.sub(r'\{line:([^}]+)\}', lambda m: str(next(n for n, l in enumerate(lines, 1) if m.group(1) in l)), text)
+    return text.replace('{tag}', tag)
+
 # Entries about how a screen looks: not in the release notes of this file.
 SCREEN = re.compile(r'\b(colou?rs?|robots?|pixels?|px|footer|icons?|hover|pointer|dark theme|animation|font|spacing|wallpaper|splash|tooltip|badge|moon|stamps?|avatars?|motion|amber|top right|dot on|turning button|frame check|pop-out|menu at the|ring on every|segments)\b|⚠', re.I)
 
@@ -707,25 +809,67 @@ def minor_of(version):
 def minor_group(sec): return minor_of(sec['last'])
 
 # Titles of the notes that say more than the code at the tag holds: the scope the Guide gives them is added after the title (see the files 15, 22 and 16).
-SCOPED = (('Autorun never runs a call on a chat with no gate', 'at 1.9.11 one probe wake follows each wait, see the file 15'),
+SCOPED = (('Autorun never runs a call on a chat with no gate', 'one probe wake follows each wait, see the file 15'),
           ('The reviewer always runs on the strong model', 'while the host\'s model list is known and Harness cost optimization is on, see the file 22'),
-          ('No worker runs below Claude Sonnet at medium effort', 'while the host\'s model list is known and Harness cost optimization is on, see the file 22'),
-          ('Git in three tiers: reads and `git fetch` pass', 'a fetch with no option, a remote and at most one branch, see the file 16'))
+          ('No worker runs below Claude Sonnet at medium effort', 'code holds the model, not the effort, and only while the host\'s model list is known and Harness cost optimization is on, see the file 22'),
+          ('Git in three tiers', 'at 1.9.55 a fetch passes with no option, a remote and at most one branch, and a git change of the second tier goes to the checker first and may run with no card, see the file 16'),
+          ('A held call is a card, for every kind', 'since 1.9.43 the checker reads a delete, the network and a git change first (at 1.9.55 also a command on another computer or on its shared folders), and since 1.9.51 a subagent gets no card'),
+          ('A promote commits and pushes', 'since 1.9.12 the push is a choice of the person at the approval, see the file 16'),
+          ('Terminal writes are not limited to the task folder', 'since 1.9.50, with the checker on, a write outside the workspace that the checker names waits on a card'),
+          ('Quick (light) in New task', 'since 1.9.53 for the kind Other only, see the file 11', ' shows only'),
+          ('Delivery needs a confirmed requirement', 'since 1.9.53 the kind of the task decides which tasks need one, see the file 13'),
+          ('The harness upgrades itself', 'the board looks for a newer release at its start; it installs one only when the person clicks'),
+          ('Accept and close at once', 'since 1.9.5 the wait is 5 seconds, see the file 12'),
+          ('Workers start with a short tool list', 'at 1.9.55 the agent file names four tools and nothing adds a pack to them, see the file 22'),
+          ('Autorun runs one worker at a time', 'while the task\'s workers switch is off; at 2 or 3 workers run together'),
+          ('Every decision looks the same and can be undone', 'since 1.9.5 only what cannot be taken back waits'),
+          ('Super\'s 1:1 view shows the agent\'s whole reply', 'the 1:1 view is gone since 1.9.19'),
+          ('Message a task directly from the super view', 'gone since 1.9.19'),
+          ('An opened connection passes only its write list', 'the retired rule; since 1.9.47 an opened connection does not pass a dropped database, schema, user or login either'),
+          ('`default` and `assisted` permissions in New task', 'since 1.9.3 a board chat is no longer on Allow all, see the file 15'),
+          ('The harness needs VS Code', 'since 1.8.28 VS Code only has to be installed, not open'),
+          ('Code standards', 'since 1.9.50 every rules file in `company/standards/` is read'),
+          ('Hook config', 'the file is gone since 1.9.3'),
+          ('Open VS Code with identities, and the Check', 'that button is gone too since 1.8.28'))  # a third text: the entry whose title goes on with it is another one, left as it is
+
+# Entries whose short form would mislead (cut before the condition) or say nothing (a title of one word): the Guide's own words, by the start of the title or of the entry. Checked against the full entry.
+NOTE_OWN = (('The checker', 'The checker: a Copilot model the harness asks what a terminal command would do when no rule decides it; on as shipped where Copilot allows it, and it costs Credits (see the file 26)', '\'s'),
+            ('Fewer cards with the checker', 'Fewer cards with the checker: a delete, the network and a git change go to it first, in place of the gate\'s card'),
+            ('What runs and what waits, for a command the checker read', 'What runs and what waits, for a command the checker read: a git change of this repository (not a push), a delete in the task\'s `DEV/`, and reads and writes on a DEV connection the person opened run; '
+             'any other delete, `curl`, `wget`, `ssh`, `winrs` and a changed `PATH` are cards (all by what the checker says of the command, see the file 26)'),
+            ('Writes on this computer outside the workspace', 'Writes on this computer outside the workspace, with the checker on: a write in a temporary folder runs, a write anywhere else waits on a card that names the path; with the checker off both run'),
+            ('A script that writes to a database goes to the checker', 'A script that writes to a database goes to the checker: it passes only when every connection it reaches is one the person opened for the task and none is PROD, and nothing in it drops a whole database, schema, user or login'),
+            ('A subagent\'s command that only you could approve', 'A subagent\'s command that only you could approve is refused at once, with no card; in autorun its step is parked with the gate\'s reason'),
+            ('A dropped database, schema, user or login is still yours', 'A dropped database, schema, user or login is still yours on an opened connection: on DEV and IST such a call is a card, on QAT and PROD it is refused (when the checker reads the call, by its answer, see the file 26)'),
+            ('An opened connection passes only its write list', 'An opened connection passes only its write list: an opened connection now passes every call but the refuse list and what the gate cannot see'),
+            ('The gate took a quoted regular expression for a file name', 'A line with more than 2,000 wildcards is held, not passed unread'),
+            ('A write you approved was held again when its command named the file', 'A write you approved was held again when its command named the file by a shell variable: on a line you approved, a word the gate could not expand now matches any one word'),
+            ('ADO tool pack 0.6.3', 'ADO tool pack 0.6.3: `--out` no longer writes a `package.json` or a `requirements.txt`'),
+            ('Saved task page', 'A saved task page carries no approval code of a held call'),
+            ('A task no longer shows another task\'s chat', 'A task no longer shows another task\'s chat: before, a message to one task could go to the chat of another'),
+            ('Reply', 'Reply on more cards of the Super view: a requirement, a plan, a write-back or a delivery that waits has a box for the person\'s own words', ' to ', '…'),
+            ('Clean up', 'Clean up in the Super view takes every handled line out of the chat with one press; the lines stay in Today'),
+            ('Answer', 'Answer on a card of a task that stopped: the person\'s words go to that task\'s chat', 's the agent'),
+            ('+ Add and Disconnect', '+ Add and Disconnect for network drives: the board connects a shared folder to a letter and sets it up, or takes a drive off this computer'),
+            ('Final reply', 'Final reply: the last words of a round that ended are marked'),
+            ('The checker\'s Credits and time', 'The checker\'s Credits and time have a line of their own in the task report'))
 
 def note_text(lead, tail, lv, cat='Added'):
-    text = note_text_plain(lead, tail, lv, cat)
-    for start, scope in SCOPED:  # the title may stand inside a title that gathers several (one lead-in), so look for it anywhere
-        if start in text and scope not in text: text = text.replace(start, f'{start} ({scope})', 1)
+    start_of = lead or clean(before_tag(tail))
+    own = next((words for start, words, *other in NOTE_OWN if start_of.startswith(start) and not any(start_of.startswith(start + more) for more in other)), None)
+    text = own or note_text_plain(lead, tail, lv, cat)
+    for start, scope, *later in SCOPED:  # the title may stand inside a title that gathers several (one lead-in), so look for it anywhere
+        if start in text and scope not in text and not any(start + more in text for more in later): text = text.replace(start, f'{start} ({scope})', 1)
     return text
 
 def note_text_plain(lead, tail, lv, cat='Added'):
     """`Lead: what it does` for one entry, short; the first words of the entry's own text after its version (for the kinds that need it)."""
     head = clean(lead) if lead else clean(before_tag(tail))
-    head = shorten(head, 1, lv['head']).rstrip('.:; ')
+    head = shorten(head, 1, lv['head'] if lead else lv['head'] + 80).rstrip('.:; ')  # an entry with no title: its first sentence is the title, so it gets more room
     vague = lead and len(head) < 24 and lv.get('vague')  # a title of one or two words ("Rounds", "Intake") says nothing: add the start of the entry
     if not lead or not (lv.get('detail') or vague) or (cat not in lv.get('detail_cats', ('Added', 'Changed', 'Retired', 'Fixed')) and not vague): return head
     rest = re.sub(r'^[\s,:;]+', '', re.sub(r'^\s*\([^()]*\)\s*:?\s*', '', tail)).strip()
-    rest = shorten(clean(rest), 1, lv.get('detail') or lv['vague']).rstrip('.:; ') if rest else ''
+    rest = clause(clean(re.sub(r'\s*\(' + VERSION.pattern + r'\)', '', rest)), lv.get('detail') or lv['vague']).rstrip('.:; ') if rest else ''
     return head + (': ' + rest if rest and not rest.startswith(head[:25]) else '')
 
 def release_notes(tag, lv):
@@ -741,10 +885,11 @@ def release_notes(tag, lv):
     out.append('## Release notes: what this file holds\n')
     out.append(f'The release notes of the harness from {last["first"]} ({last["dates"][0]}) to {top["head"]} ({top["dates"][0]}), newest first, one line for each notable entry, taken from `{path}` at version {tag} {cite(path, 1, 9)}. '
                f'The notes keep four kinds of entry: Added (a new feature), Changed (what works differently now), Fixed (a bug that was fixed) and Retired (what was removed or works differently now, and what replaces it). This file keeps every Added, Changed and Retired entry '
-               f'that is not about how a screen looks, each with its version in brackets as the notes write it and the line of the full entry; of the Fixed entries it keeps only those that touch safety: the gate, an approval code, a call that ran without the gate. '
+               f'that is not about how a screen looks, each with its version in brackets as the notes write it (an entry the notes give no version has the range of its section) and the line of the full entry; of the Fixed entries it keeps only those that touch safety (the gate, an approval code, a call that ran without the gate) and a few that changed how the work goes. '
                f'The full notes have the rest. The notes give the dates of a section, not of a version. '
                f'It answers "when did X come in", "what changed in version Y" and "what was retired". Why a design changed is in the file Lessons and solutions.\n')
     kept_versions = set()
+    groups_first = next(iter(groups))  # the newest minor version: what a reader asks about, so its entries say more
     for g, ss in groups.items():
         first, lastv = ss[-1]['first'], ss[0]['last']
         dates = [d for s in ss for d in s['dates']]
@@ -753,10 +898,9 @@ def release_notes(tag, lv):
         out.append(f'## Release notes: {title} (versions {first} to {lastv}' + (f', {span}' if span else '') + ')\n')
         heads = ', '.join(f'{s["head"]} {cite(path, s["line"])}' for s in ss)
         allv = {x for e in by_minor.get(g, []) for x in e[4] if minor_of(x) == g}
-        out.append(f'The notes\' section' + ('s' if len(ss) > 1 else '') + f' for this range start' + ('' if len(ss) > 1 else 's') + f' at their heading: {heads}. '
-                   f'The entries below name {len(allv)} versions of the range.\n')
+        out.append(''); head_at = len(out) - 1  # written below, when the versions the entries name are known
         ents = []
-        for cat, lead, n, tail, vs in by_minor.get(g, []):
+        for cat, lead, n, tail, vs, label in by_minor.get(g, []):
             vs = sorted(set(vs), key=vkey, reverse=True)
             text = lead or before_tag(tail)
             if cat == 'Fixed':
@@ -764,16 +908,16 @@ def release_notes(tag, lv):
             elif cat not in ('Added', 'Changed', 'Retired'): continue
             elif SCREEN.search(text): continue
             if re.fullmatch(r'Nothing\.?', (lead or tail).strip()): continue
-            ents.append((vkey(vs[0]), -n, cat, lead, tail, vs, n))
+            ents.append((vkey(vs[0]), -n, cat, lead, tail, vs, n, label))
         # One bullet holds up to RUN entries of one kind on directly following lines of the notes (one line each, no other entry between): their titles,
         # each version once before its titles, and the lines they hold. So the cited range runs low to high and holds exactly the entries of the bullet.
         # Bullets are written newest first (by the highest version of their entries); inside a bullet the entries stand in the order of the notes.
         order = {'Added': 0, 'Changed': 1, 'Retired': 2, 'Fixed': 3}
         ents.sort(key=lambda e: (order[e[2]], e[6]))
         runs = []
-        for _, _, cat, lead, tail, vs, n in ents:
+        for _, _, cat, lead, tail, vs, n, label in ents:
             kept_versions.update(vs)
-            item = (tuple(vs), note_text(lead, tail, lv, cat), vs[0])
+            item = ((label,) if label else tuple(vs), note_text(lead, tail, dict(lv, detail=lv.get('detail_now', lv.get('detail')), detail_cats=('Added', 'Changed', 'Retired', 'Fixed')) if g == groups_first else lv, cat), vs[0])
             if runs and runs[-1]['cat'] == cat and n == runs[-1]['lines'][-1] + 1 and len(runs[-1]['lines']) < lv.get('run', RUN):
                 runs[-1]['lines'].append(n); runs[-1]['items'].append(item)
             else:
@@ -787,11 +931,13 @@ def release_notes(tag, lv):
             for vs, text, _ in r['items']:
                 parts.append((f'({", ".join(vs)}) ' if vs != prev else '') + text); prev = vs
             out.append(f'- {r["cat"]}: ' + '; '.join(parts) + ' ' + cite(path, a, b if b != a else None))
-        out.extend(HAND_NOTES.get(g, []))
+        out.extend(fill(x, tag) for x in HAND_NOTES.get(g, []))
         out.append('')
         left = sorted(allv - kept_versions, key=vkey, reverse=True)
+        out[head_at] = (f'The notes\' section' + ("s for this range start at " if len(ss) > 1 else ' for this range starts at ') + ('their headings' if len(ss) > 1 else 'the heading') + f': {heads}. '
+                        f'The notes name {len(allv)} versions of this range, the entries below {len(allv & kept_versions)}.\n')
         if left:
-            out.append(f'Versions of this range that the notes name only in entries about a screen or a fix with no bearing on safety, left out above ({len(left)}): '
+            out.append(f'Versions of this range that the notes name only in entries about a screen or a smaller fix, left out above ({len(left)}): '
                        + ', '.join(left) + '.\n')
     return '\n'.join(out), {'versions named': len(named_all), 'versions in lines': len(kept_versions)}
 
@@ -803,8 +949,8 @@ LEVELS = {
                                dict(sentences=1, chars=110, minor=40, bare=True), dict(sentences=1, chars=90, minor=30, bare=True, names=False)]),
     '33-test-map': (test_map, [dict(sentences=2, chars=280, classes=4), dict(sentences=1, chars=220, classes=3), dict(sentences=1, chars=170, classes=2),
                                dict(sentences=1, chars=130, classes=1), dict(sentences=1, chars=100, classes=0), dict(sentences=1, chars=70, classes=0)]),
-    '90-release-notes': (release_notes, [dict(head=120, detail=90), dict(head=110, detail=70), dict(head=100, detail=50), dict(head=90, detail=40, detail_cats=('Retired', 'Changed')),
-                                         dict(head=80, detail=0, vague=60), dict(head=80, detail=0, vague=40), dict(head=60, detail=0)]),
+    '90-release-notes': (release_notes, [dict(head=120, detail=90, detail_now=220), dict(head=110, detail=70, detail_now=200), dict(head=100, detail=60, detail_now=170), dict(head=90, detail=60, detail_cats=('Retired', 'Changed'), detail_now=150),
+                                         dict(head=80, detail=0, vague=60, detail_now=110), dict(head=80, detail=0, vague=40, detail_now=80), dict(head=60, detail=0)]),
 }
 
 def write(name, text):
@@ -837,6 +983,7 @@ def main():
             if layout['pages'] <= BUDGET[name]: break
         else:
             print(f'{name}: still over its budget at the shortest level')
+        if info.get('rest'): print(f'  taken by "The task, its life and its commands" because no unit names them ({len(info["rest"])}): ' + ' '.join(f.rsplit('/', 1)[1].split('.')[0] for f in info['rest']))
         if info.get('not in a unit'): print(f'  files no unit names ({len(info["not in a unit"])}): ' + ', '.join(info['not in a unit']))
         if a.fit and probs:
             for p in probs: print('  -', p)

@@ -11,7 +11,7 @@ The people who ask know software engineering. Many do not know LLM agents, and m
 3. Which page:
    - broad questions ("what is it", "is it safe", "how do I use it"), and the words used everywhere: `pages/00-at-a-glance.md`;
    - "why a harness on top of Copilot, Claude Code or Codex": `pages/37-why-a-harness.md`;
-   - one feature: the feature pages `pages/11-*` to `pages/25-*` (task, board, requirement, approvals, gate, write-back, checks, knowledge base, tool packs, autorun, super agent, cost, skills, setup, speed). Each also has the code-level sections (functions, fields, defaults, the order of checks, what fails and what then happens);
+   - one feature: the feature pages `pages/11-*` to `pages/26-*` (task, board, requirement, approvals, gate, write-back, checks, knowledge base, tool packs, autorun, super agent, cost, skills, setup, speed, the checker). Each also has the code-level sections (functions, fields, defaults, the order of checks, what fails and what then happens);
    - architecture: `31-how-it-is-built.md`; files, tests and versions: `32-code-map.md`, `33-test-map.md`, `90-release-notes.md`;
    - safety, guarantees, bypasses: `35-known-limits.md`, always, together with the feature page;
    - "why is it built this way": `36-design-decisions.md`, `41-ideas.md` and `91-lessons-and-solutions.md`.
@@ -48,7 +48,7 @@ The pages in `pages/` are the only source of the knowledge; `INDEX.md` and `.git
 
 After a release of the harness (`<new>` is its tag):
 
-1. `python3 scripts/generate.py --tag <new>` writes the three pages made from the harness itself: the code map, the test map and the release notes. It overwrites them, and the committed versions of the code map and the test map hold a few hand corrections: read `git diff` and put back what is still right.
+1. `python3 scripts/generate.py --tag <new>` writes the three pages made from the harness itself: the code map, the test map and the release notes. It overwrites them: a correction by hand belongs in the script (its header names the tables), not in the page. It prints new engine files that no unit of `CODE_UNITS` names, and the files the last unit of `modules/task` took: give each new file its unit. An entry of the release notes that a later version changed gets a word in `SCOPED`. It builds the pages to fit them to their length, so it needs the tools of step 5, or `--no-fit`. Read `git diff`.
 2. `python3 scripts/repin.py --from <old> --to <new> --report dist/repin/report.md` moves the code links of every other page to `<new>` (new line numbers, renamed files) and sets `VERSION`. What it cannot move it lists in the report; fix each by hand and check with `python3 scripts/repin.py --left dist/repin/repin-unmapped.json`.
 3. Read what the release changed (the harness release notes) and edit the pages whose text is no longer true, including the version sentence in `pages/00-at-a-glance.md`.
 4. `python3 scripts/make.py` remakes `INDEX.md` and `.github/copilot-instructions.md`; `python3 scripts/check.py` checks every link against the harness at its tag, the made files, `VERSION` and the scan for private words.

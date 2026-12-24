@@ -5,7 +5,7 @@ Python 3 standard library only; reads the harness clone (see guidelib.harness_re
   python3 scripts/check.py [page names...]     exit 1 when a check fails; build.py runs the same page checks
 
 sources:    every cited path and line range exists in the harness at the page's harness_tag; a citation is a link that spells the place it cites
-            and names the page's own tag; no `{src:` left (run `python3 scripts/make.py links`); a link to a harness doc on main names a file that exists
+            and names the page's own tag; no `{src:` left (run `python3 scripts/make.py links`) and no remains of a broken one; a link to a harness doc on main names a file that exists
 self-contained: every "##" heading names the page's subject, so a passage found on its own still says what it is about; every section of an
             `overview` or `concept` page that says how the harness works cites code
 pictures:   every picture exists and has a caption of at least 5 words, because an agent reads the caption and not the picture
@@ -47,6 +47,8 @@ def page_problems(name, meta, body, layout=None):
         tag = ''
     if g.MARKER.search(body):
         p.append('a {src:...} citation is still in the short form: run `python3 scripts/make.py links`')
+    for m in re.finditer(r'\{cite\(|::n=\d', g.CITE.sub('', body)):  # what is left of a citation that did not become a link
+        p.append(f'broken citation: …{g.CITE.sub("", body)[max(0, m.start() - 40):m.end() + 20]!r}…')
     for ref, ctag, ok in g.citations(body):
         if not ok:
             p.append(f'citation "{ref}": the link does not spell the cited place (a space is %20)')

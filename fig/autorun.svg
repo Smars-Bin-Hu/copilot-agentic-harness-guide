@@ -34,10 +34,11 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#141414}
 <rect x="20" y="520" width="340" height="200" rx="6" class="person"/>
 <text x="38" y="552" class="t">Person: comes back</text>
 <text x="38" y="584" class="n">answers QUESTIONS.md once,</text>
-<text x="38" y="608" class="n">reads one diff,</text>
-<text x="38" y="632" class="n">approves the write-back</text>
-<text x="38" y="664" class="k">the run never writes back</text>
-<text x="38" y="688" class="k">by itself</text>
+<text x="38" y="608" class="n">decides on the commands left,</text>
+<text x="38" y="632" class="n">reads one diff,</text>
+<text x="38" y="656" class="n">approves the write-back</text>
+<text x="38" y="684" class="k">the run never writes back</text>
+<text x="38" y="706" class="k">by itself</text>
 
 <!-- scheduler -->
 <rect x="420" y="50" width="620" height="320" rx="6" class="focus"/>
@@ -62,14 +63,14 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#141414}
 <text x="1150" y="224" class="n">hands back one line:</text>
 <text x="1150" y="250" class="f">DONE: ... | files: ... | check: ...</text>
 <text x="1150" y="276" class="f">QUESTION: ... | took: &lt;way or none&gt;</text>
-<text x="1150" y="312" class="n">cannot ask the person; a refused or held call</text>
-<text x="1150" y="336" class="n">goes into QUESTIONS.md as a [held: ...] line</text>
+<text x="1150" y="312" class="n">cannot ask the person and gets no approval card;</text>
+<text x="1150" y="336" class="n">a refused call: a [held: ...] line in QUESTIONS.md</text>
 
 <!-- hooks -->
 <rect x="420" y="440" width="620" height="280" rx="6" class="box"/>
 <text x="440" y="472" class="t">Hooks</text>
 <text x="440" y="494" class="c">modules/task/autorun.py · task/handler.py · gate/handler.py</text>
-<text x="440" y="530" class="n"><tspan font-weight="bold">each worker call:</tspan> stop facts, pit stop, model,</text>
+<text x="440" y="530" class="n"><tspan font-weight="bold">each worker call:</tspan> stop facts, pit stop, model, parked step,</text>
 <text x="440" y="554" class="n">no progress: refuse; else count it, ledger start line</text>
 <text x="440" y="586" class="n"><tspan font-weight="bold">worker ends:</tspan> ledger end line</text>
 <text x="440" y="618" class="n"><tspan font-weight="bold">scheduler stops early:</tspan> Stop hook pushes it on</text>
@@ -81,12 +82,12 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#141414}
 <rect x="1130" y="440" width="650" height="280" rx="6" class="box"/>
 <text x="1150" y="472" class="t">Board relay, about once a second</text>
 <text x="1150" y="494" class="c">modules/task/autorun_relay.py</text>
-<text x="1150" y="530" class="n">chat idle 15 s: sends a fixed message, same model</text>
+<text x="1150" y="530" class="n">chat idle 15 s: sends a fixed message</text>
 <text x="1150" y="562" class="n">turn in error: waits 60, 300 s;</text>
 <text x="1150" y="586" class="n">3 errors in a row: stop <tspan class="f">error</tspan></text>
 <text x="1150" y="618" class="n">context at the compact percent: ends the turn,</text>
 <text x="1150" y="642" class="n">sends /compact, then relays (a pit stop)</text>
-<text x="1150" y="674" class="n">last turn cancelled in VS Code: stop <tspan class="f">person</tspan></text>
+<text x="1150" y="674" class="n">last turn cancelled by a person: stop <tspan class="f">person</tspan></text>
 <text x="1150" y="706" class="k">no served board: no relay, no pit stop</text>
 
 <!-- arrows -->
@@ -103,6 +104,6 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#141414}
 
 <!-- files -->
 <text x="20" y="770" class="h">FILES</text>
-<text x="100" y="770" class="f">TODO.md [ ] [x] [?]   QUESTIONS.md   .task/autorun.json (picks)   .task/autorun-run.jsonl (ledger)   .task/task.json → autorun</text>
+<text x="100" y="770" class="f">TODO.md [ ] [x] [?] [-]   QUESTIONS.md   .task/autorun.json (picks)   .task/autorun-run.jsonl (ledger)   .task/task.json → autorun</text>
 <text x="20" y="794" class="k">Dashed: control (who calls or wakes whom). Solid: what comes back.</text>
 </svg>

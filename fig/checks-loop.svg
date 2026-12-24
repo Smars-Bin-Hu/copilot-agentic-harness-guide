@@ -22,11 +22,11 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#141414}
 
 <!-- 2 review start -->
 <text x="20" y="200" class="h">AGENT RUNS,</text>
-<text x="20" y="222" class="h">CODE CHECKS</text>
+<text x="20" y="222" class="h">CODE OPENS</text>
 <rect x="200" y="146" width="760" height="122" rx="6" class="box"/>
-<text x="218" y="176" class="t">harness task review start</text>
-<text x="218" y="202" class="n">refused, no check used: checks off, nothing to check, a run not back,</text>
-<text x="218" y="226" class="n">enough passes already, checks used up</text>
+<text x="218" y="176" class="t">Work finished: promote --dry-run, or task deliver</text>
+<text x="218" y="202" class="n">the harness opens the check; after a FAIL: task review start. No check is</text>
+<text x="218" y="226" class="n">used when a run is not back, nothing changed, or the checks are used up</text>
 <text x="218" y="252" class="n">else: snapshot, CHANGES.diff, REVIEW/round-NNN/package.md, round open</text>
 <line x1="580" y1="268" x2="580" y2="296" class="dat" marker-end="url(#a)"/>
 
@@ -54,7 +54,7 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#141414}
 <text x="20" y="652" class="h">SCRIPT</text>
 <rect x="200" y="576" width="760" height="122" rx="6" class="box"/>
 <text x="218" y="606" class="t">The hook saves the answer as written and closes the round</text>
-<text x="218" y="632" class="n">a FAIL: findings with no real file:line are dropped; with none left,</text>
+<text x="218" y="632" class="n">a FAIL: findings that name no real file are dropped; with none left,</text>
 <text x="218" y="656" class="n">the check is given back (at most 2 in a round of the task)</text>
 <text x="218" y="682" class="c">REVIEW/round-NNN/verdict.md</text>
 <line x1="580" y1="698" x2="580" y2="726" class="dat" marker-end="url(#a)"/>
@@ -75,9 +75,9 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#141414}
 <line x1="775" y1="824" x2="775" y2="872" class="dat" marker-end="url(#a)"/>
 <rect x="200" y="874" width="370" height="122" rx="6" class="box"/>
 <text x="218" y="904" class="t">n passes in a row</text>
-<text x="218" y="930" class="n">task promote --dry-run is let</text>
-<text x="218" y="954" class="n">through; the write-back still</text>
-<text x="218" y="976" class="n">waits for the person's code</text>
+<text x="218" y="930" class="n">the dry run makes the plan; it</text>
+<text x="218" y="954" class="n">waits for the person's code (other</text>
+<text x="218" y="976" class="n">tasks: ready to accept)</text>
 <rect x="590" y="874" width="370" height="122" rx="6" class="box"/>
 <text x="608" y="904" class="t">Checks used up (n + 2)</text>
 <text x="608" y="930" class="n">the agent stops; the person</text>

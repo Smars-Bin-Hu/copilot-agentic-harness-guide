@@ -25,7 +25,7 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#141414}
 <text x="20" y="190" class="h">AGENT EDITS</text>
 <rect x="200" y="148" width="760" height="76" rx="6" class="box"/>
 <text x="218" y="178" class="t">The agent changes the copy in DEV/, never the repository</text>
-<text x="218" y="206" class="k">the gate refuses edits in a target repository's working tree</text>
+<text x="218" y="206" class="k">the gate refuses the writes it sees into a target repository's working tree</text>
 <line x1="580" y1="224" x2="580" y2="250" class="dat" marker-end="url(#a)"/>
 
 <!-- 3 dry run -->
@@ -33,8 +33,8 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#141414}
 <text x="20" y="318" class="h">CODE CHECKS</text>
 <rect x="200" y="252" width="760" height="124" rx="6" class="box"/>
 <text x="218" y="282" class="t">harness task promote --dry-run</text>
-<text x="218" y="308" class="n">refused unless: plan approved, enough check passes, clean working tree,</text>
-<text x="218" y="332" class="n">branch name free, a commit message, every file as fetched; nothing is written</text>
+<text x="218" y="308" class="n">no plan without: an approved task plan, code standards checked, enough passes,</text>
+<text x="218" y="332" class="n">a clean working tree, a free branch name, a commit message, files as fetched</text>
 <text x="218" y="358" class="c">PROMOTE-PLAN.diff, a snapshot, the plan digest</text>
 <line x1="580" y1="376" x2="580" y2="402" class="dat" marker-end="url(#a)"/>
 
@@ -42,7 +42,7 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#141414}
 <text x="20" y="446" class="h">PERSON</text>
 <rect x="200" y="404" width="760" height="100" rx="6" class="focus"/>
 <text x="218" y="434" class="t">Approve promote (task page) or task approve-promote</text>
-<text x="218" y="460" class="n">reads the diff, types six capitals taken from the plan digest</text>
+<text x="218" y="460" class="n">reads the diff, leaves Push ticked or not, types six capitals from the plan digest</text>
 <text x="218" y="486" class="k">the gate refuses this command on the agent's command line</text>
 <line x1="580" y1="504" x2="580" y2="530" class="dat" marker-end="url(#a)"/>
 
@@ -57,7 +57,7 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#141414}
 <rect x="200" y="636" width="370" height="100" rx="6" class="box"/>
 <text x="218" y="666" class="t">Code repository</text>
 <text x="218" y="692" class="n">new branch feature/&lt;name&gt;,</text>
-<text x="218" y="716" class="n">files written, committed, pushed</text>
+<text x="218" y="716" class="n">committed; pushed if Push is ticked</text>
 <rect x="590" y="636" width="370" height="100" rx="6" class="box"/>
 <text x="608" y="666" class="t">Knowledge base with no remote</text>
 <text x="608" y="692" class="n">its base branch, one commit</text>
@@ -68,7 +68,7 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#141414}
 <text x="20" y="806" class="h">PERSON</text>
 <rect x="200" y="764" width="760" height="76" rx="6" class="box"/>
 <text x="218" y="794" class="t">The person reviews the branch and accepts the task</text>
-<text x="218" y="822" class="k">The card shows Pushed, Committed or Not pushed; a pull request only when asked</text>
+<text x="218" y="822" class="k">The card says whether it was pushed; a pull request only when ticked or asked for</text>
 <line x1="580" y1="840" x2="580" y2="866" class="dat" marker-end="url(#a)"/>
 
 <text x="20" y="910" class="h">BOARD</text>

@@ -26,7 +26,7 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#141414}
 <rect x="200" y="138" width="560" height="128" rx="6" class="box"/>
 <text x="218" y="168" class="t">.github/extensions/harness/</text>
 <text x="218" y="194" class="n">one long-lived process for the chat; turns the event into</text>
-<text x="218" y="218" class="n">the payload the engine knows; one deadline of 540 s per call</text>
+<text x="218" y="218" class="n">the payload the engine knows; 540 s at most per judgment</text>
 <text x="218" y="248" class="c">connect to 127.0.0.1, port and key from hookserve.json</text>
 <line x1="480" y1="266" x2="480" y2="298" class="dat" marker-end="url(#a)"/>
 
@@ -44,7 +44,7 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#141414}
 <rect x="200" y="464" width="560" height="100" rx="6" class="box"/>
 <text x="218" y="494" class="t">Allow, deny, ask, or text for the agent</text>
 <text x="218" y="520" class="n">only a signed answer counts; deny stays deny</text>
-<text x="218" y="546" class="k">the decisions themselves: see the file The gate and guardrails</text>
+<text x="218" y="546" class="k">or "ask the checker first": a model answers, the gate judges again</text>
 
 <!-- fallback -->
 <text x="790" y="190" class="h">NO SIGNED ANSWER</text>
